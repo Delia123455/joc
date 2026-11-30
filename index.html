@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title id="page-title">Aventura Noastră</title>
+
+  <meta name="theme-color" content="#fff1f2" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Noi Doi ♥" id="meta-apple-title" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg-warm: #fff8f5;
+      --accent-rose: #e11d48;
+      --accent-amber: #f59e0b;
+      --text-main: #1f2937;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #ffe4e6 0%, #fff7ed 48%, #fdf2f8 100%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+      overscroll-behavior-y: contain;
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+    }
+
+    .font-serif-romantic {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .fade-slide-in {
+      animation: fadeSlideIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .memory-card {
+      perspective: 1000px;
+      aspect-ratio: 1 / 1;
+      touch-action: manipulation;
+    }
+
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .memory-card-front,
+    .memory-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.15rem;
+      overflow: hidden;
+    }
+
+    .memory-card-back {
+      transform: rotateY(180deg);
+    }
+
+    .memory-card.matched .memory-card-back {
+      box-shadow: 0 0 0 3px #10b981, 0 10px 20px -5px rgba(16, 185, 129, 0.35);
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSoft 3.2s ease-in-out infinite;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fff1f2;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #fda4af;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-200 selection:text-rose-900">
+
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-11/12 max-w-md"></div>
+
+  <header class="sticky top-0 z-30 backdrop-blur-lg bg-white/80 border-b border-rose-100/80 px-3.5 pb-2.5 safe-top">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <button type="button" onclick="restartGame()" class="flex items-center gap-2 text-left active:scale-95 transition">
+        <img id="header-app-icon" src="" alt="App Icon" class="w-8 h-8 rounded-xl shadow-sm border border-rose-200 object-cover bg-rose-100" />
+        <div class="leading-tight">
+          <div id="header-app-name" class="text-xs sm:text-sm font-extrabold text-gray-900 tracking-tight">
+            Noi Doi ♥
+          </div>
+          <div id="header-badge" class="text-[10px] font-medium text-rose-600">
+            Ediție Specială
+          </div>
+        </div>
+      </button>
+
+      <div id="progress-wrapper" class="hidden flex-1 max-w-[115px] mx-1">
+        <div class="flex justify-between text-[10px] font-bold text-rose-700 mb-0.5">
+          <span id="progress-label">1 / 3</span>
+          <span id="progress-percent">33%</span>
+        </div>
+        <div class="w-full h-1.5 bg-rose-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-500" style="width: 33%"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          id="install-pwa-btn"
+          type="button"
+          onclick="triggerInstallPWA()"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-sm active:scale-95 transition"
+          title="Instalează aplicația pe ecranul telefonului"
+        >
+          <span>📲</span>
+          <span>Instalează</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openShareGuide()"
+          class="w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center text-xs font-bold shadow-sm active:scale-95 transition"
+          title="Cum îi trimit aplicația?"
+        >
+          ?
+        </button>
+
+        <button
+          id="open-editor-btn"
+          type="button"
+          onclick="openEditor()"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition shadow-sm active:scale-95"
+          title="Schimbă pozele, întrebările și textele"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+          </svg>
+          <span class="hidden sm:inline">Editează</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-3.5 py-4 sm:py-7">
+
+    <section id="screen-start" class="fade-slide-in bg-white/95 backdrop-blur-sm rounded-[2rem] shadow-xl shadow-rose-200/50 border border-rose-100 p-5 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold mb-4 animate-float">
+        <span>🎁</span>
+        <span>Aplicație cadou creată special pentru tine</span>
+      </div>
+
+      <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto mb-5 rounded-[1.75rem] overflow-hidden shadow-lg ring-4 ring-rose-100 bg-rose-50">
+        <img id="start-cover-img" src="" alt="Noi doi" class="w-full h-full object-cover" />
+      </div>
+
+      <h1 id="start-title" class="font-serif-romantic text-3xl sm:text-4xl font-bold text-gray-900 mb-3 leading-tight">
+        Aventura Noastră
+      </h1>
+
+      <p id="start-subtitle" class="text-gray-600 text-sm sm:text-base max-w-md mx-auto mb-6 leading-relaxed">
+        Am pregătit 3 mici provocări cu amintirile noastre preferate. Trece-le pe toate ca să deblochezi surpriza de la final!
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 mb-6 text-left">
+        <div class="p-2.5 rounded-2xl bg-rose-50/90 border border-rose-100">
+          <div class="text-base mb-0.5">🧠</div>
+          <div class="text-[11px] font-bold text-rose-900">Nivelul 1</div>
+          <div class="text-[10px] text-rose-700 leading-tight">Quiz despre noi</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-100">
+          <div class="text-base mb-0.5">🃏</div>
+          <div class="text-[11px] font-bold text-amber-900">Nivelul 2</div>
+          <div class="text-[10px] text-amber-700 leading-tight">Memory foto</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-pink-50/90 border border-pink-100">
+          <div class="text-base mb-0.5">✨</div>
+          <div class="text-[11px] font-bold text-pink-900">Nivelul 3</div>
+          <div class="text-[10px] text-pink-700 leading-tight">Alege aventura</div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="startGame()"
+        class="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-bold text-base shadow-lg shadow-rose-300/60 transition active:scale-95"
+      >
+        <span>Începe aventura</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+        </svg>
+      </button>
+
+      <div class="mt-4 pt-3.5 border-t border-rose-100/80 flex items-center justify-between gap-2 text-left">
+        <div class="text-[11px] text-gray-500 leading-snug">
+          Vrei să apară ca o aplicație pe ecranul telefonului?
+        </div>
+        <button
+          type="button"
+          onclick="triggerInstallPWA()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition active:scale-95"
+        >
+          Adaugă pe ecran
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-level1" class="hidden fade-slide-in bg-white/95 rounded-[2rem] shadow-xl shadow-rose-200/40 border border-rose-100 p-5 sm:p-7">
+      <div class="flex items-center justify-between mb-3.5">
+        <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
+          Nivelul 1 • Quiz cuplu
+        </span>
+        <span id="quiz-counter" class="text-xs font-semibold text-gray-500">
+          1 / 3
+        </span>
+      </div>
+
+      <h2 id="quiz-question" class="font-serif-romantic text-xl sm:text-2xl font-bold text-gray-900 mb-4 leading-snug">
+        Întrebarea apare aici...
+      </h2>
+
+      <div id="quiz-options" class="grid grid-cols-1 gap-2.5 mb-5"></div>
+
+      <div id="quiz-feedback" class="hidden rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-200 p-4 mb-5 fade-slide-in">
+        <div class="flex flex-col items-center text-center gap-3">
+          <img id="quiz-feedback-img" src="" alt="Amintire" class="w-36 h-36 rounded-2xl object-cover shadow-md ring-2 ring-white" />
+          <div>
+            <div id="quiz-feedback-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5"></div>
+            <p id="quiz-feedback-text" class="text-sm text-gray-700 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <button
+        id="quiz-next-btn"
+        type="button"
+        onclick="nextQuizQuestion()"
+        class="hidden w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition active:scale-95"
+      >
+        <span>Continuă</span>
+        <span>→</span>
+      </button>
+    </section>
+
+    <section id="screen-level2" class="hidden fade-slide-in bg-white/95 rounded-[2rem] shadow-xl shadow-rose-200/40 border border-rose-100 p-4 sm:p-7">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+          Nivelul 2 • Memory foto
+        </span>
+        <span id="memory-stats" class="text-[11px] font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full">
+          Perechi: 0/4 • Încercări: 0
+        </span>
+      </div>
+
+      <p class="text-xs sm:text-sm text-gray-600 mb-4">
+        Atinge cartonașele și găsește perechile! Fiecare pereche deblochează o amintire.
+      </p>
+
+      <div id="memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-sm sm:max-w-lg mx-auto mb-5"></div>
+
+      <div id="memory-unlocked-box" class="rounded-2xl bg-amber-50/95 border border-amber-200 p-3.5 flex items-center gap-3 transition-all">
+        <div class="w-10 h-10 rounded-xl bg-amber-200/80 flex items-center justify-center text-lg shrink-0">
+          🔓
+        </div>
+        <div>
+          <div id="memory-unlocked-title" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+            Amintire blocată
+          </div>
+          <p id="memory-unlocked-text" class="text-xs sm:text-sm text-gray-700 leading-snug">
+            Găsește prima pereche de poze pentru a citi povestea ei!
+          </p>
+        </div>
+      </div>
+
+      <button
+        id="memory-next-btn"
+        type="button"
+        onclick="goToLevel3()"
+        class="hidden mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 text-white font-bold text-sm shadow-md transition active:scale-95"
+      >
+        <span>Super! Mergi la Nivelul 3</span>
+        <span>→</span>
+      </button>
+    </section>
+
+    <section id="screen-level3" class="hidden fade-slide-in bg-white/95 rounded-[2rem] shadow-xl shadow-rose-200/40 border border-rose-100 p-5 sm:p-7">
+      <div class="flex items-center justify-between mb-3.5">
+        <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-[11px] font-bold">
+          Nivelul 3 • Alege aventura
+        </span>
+        <span class="text-[11px] font-bold text-pink-600">Ultima etapă ✨</span>
+      </div>
+
+      <h2 id="story-title" class="font-serif-romantic text-xl sm:text-2xl font-bold text-gray-900 mb-3">
+        Planul de sâmbătă seara
+      </h2>
+
+      <div class="rounded-2xl overflow-hidden mb-4 border border-rose-100 shadow-sm bg-rose-50">
+        <img id="story-img" src="" alt="Scena aventurii" class="w-full h-48 sm:h-56 object-cover" />
+      </div>
+
+      <p id="story-prompt" class="text-gray-700 text-sm sm:text-base leading-relaxed mb-5">
+        E vineri seară, suntem amândoi liberi și avem chef să facem ceva memorabil. Ce alegi să facem în seara asta?
+      </p>
+
+      <div id="story-choices" class="grid grid-cols-1 gap-3 mb-5">
+        <button
+          type="button"
+          onclick="chooseStoryOption(0)"
+          class="p-4 rounded-2xl text-left border-2 border-rose-200 hover:border-rose-500 bg-rose-50/60 active:scale-98 transition"
+        >
+          <div class="text-[10px] font-extrabold text-rose-500 uppercase tracking-wider mb-0.5">Varianta A</div>
+          <div id="story-choice-0" class="text-sm font-bold text-gray-900"></div>
+        </button>
+
+        <button
+          type="button"
+          onclick="chooseStoryOption(1)"
+          class="p-4 rounded-2xl text-left border-2 border-amber-200 hover:border-amber-500 bg-amber-50/60 active:scale-98 transition"
+        >
+          <div class="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider mb-0.5">Varianta B</div>
+          <div id="story-choice-1" class="text-sm font-bold text-gray-900"></div>
+        </button>
+      </div>
+
+      <div id="story-outcome-box" class="hidden rounded-2xl bg-gradient-to-r from-pink-50 to-rose-50 border border-pink-200 p-4 mb-5 fade-slide-in">
+        <div class="text-[11px] font-extrabold text-pink-700 uppercase tracking-wide mb-1">Ce se întâmplă mai departe:</div>
+        <p id="story-outcome-text" class="text-gray-800 text-sm leading-relaxed"></p>
+      </div>
+
+      <button
+        id="finish-game-btn"
+        type="button"
+        onclick="showFinalScreen()"
+        class="hidden w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-bold text-base shadow-lg shadow-rose-300/60 transition active:scale-95"
+      >
+        <span>Deschide Cadoul Final</span>
+        <span>🎁</span>
+      </button>
+    </section>
+
+    <section id="screen-final" class="hidden fade-slide-in space-y-5">
+      <div class="bg-white/95 rounded-[2rem] shadow-xl shadow-rose-200/50 border border-rose-100 p-5 sm:p-8 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-rose-100 text-3xl mb-3 animate-bounce">
+          🎉
+        </div>
+        <h2 id="final-title" class="font-serif-romantic text-2xl sm:text-3xl font-bold text-gray-900 mb-2.5">
+          Ai reușit, iubitul meu!
+        </h2>
+        <p id="final-message" class="text-gray-600 text-sm sm:text-base leading-relaxed mb-6">
+          Ai trecut toate nivelurile cu brio. Îți mulțumesc pentru fiecare zâmbet, fiecare glumă și toate momentele noastre frumoase. Te iubesc!
+        </p>
+
+        <div class="rounded-3xl bg-gradient-to-br from-rose-500 via-pink-600 to-amber-500 p-1 shadow-xl">
+          <div class="bg-white rounded-[22px] p-5 text-center relative overflow-hidden">
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-rose-500 mb-1">
+              ★ Cupon Oficial • Ediție Limitată ★
+            </div>
+            <h3 id="voucher-title" class="font-serif-romantic text-xl sm:text-2xl font-bold text-gray-900 mb-2">
+              Cină Romantică + Masaj la Alegere
+            </h3>
+            <p id="voucher-desc" class="text-xs sm:text-sm text-gray-600 mb-4">
+              Valabil oricând dorești tu, fără termen de expirare. Include desertul tău preferat și zero scuze!
+            </p>
+
+            <button
+              id="claim-voucher-btn"
+              type="button"
+              onclick="claimVoucher()"
+              class="w-full px-5 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition active:scale-95"
+            >
+              🎟️ Revendică Voucherul Acum
+            </button>
+
+            <div id="voucher-claimed-badge" class="hidden mt-2 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              <span>✅ Voucher revendicat! Fă un screenshot și trimite-mi-l!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white/95 rounded-[2rem] shadow-lg border border-rose-100 p-5 sm:p-7">
+        <h3 class="font-serif-romantic text-xl font-bold text-gray-900 mb-0.5">
+          Albumul Nostru Deblocat
+        </h3>
+        <p class="text-xs text-gray-500 mb-4">
+          Toate pozele și amintirile pe care le-ai descoperit în aplicație:
+        </p>
+
+        <div id="final-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+        <div class="mt-6 pt-4 border-t border-rose-100 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onclick="restartGame()"
+            class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition active:scale-95"
+          >
+            ↺ Joacă din nou
+          </button>
+          <button
+            type="button"
+            onclick="openEditor()"
+            class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition active:scale-95"
+          >
+            ✏️ Editează aplicația
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-5 sm:p-6 border border-rose-100 fade-slide-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <img id="install-modal-icon" src="" class="w-11 h-11 rounded-2xl shadow border border-rose-200 object-cover" />
+          <div>
+            <h3 id="install-modal-appname" class="font-bold text-gray-900 text-base">Noi Doi ♥</h3>
+            <p class="text-xs text-gray-500">Instalează pe ecranul principal</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="native-install-box" class="hidden mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+        <p class="text-xs text-emerald-900 font-medium mb-2.5">Telefonul tău permite instalarea directă printr-o singură atingere:</p>
+        <button
+          type="button"
+          onclick="acceptNativeInstall()"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition active:scale-95"
+        >
+          📲 Instalează Aplicația Acum
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-gray-700">
+        <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-100">
+          <div class="font-bold text-rose-900 mb-1 flex items-center gap-1.5">
+            <span>🍎</span>
+            <span>Pe iPhone (Safari):</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-xs text-gray-700">
+            <li>Apasă pe butonul <strong>Share (Partajare)</strong> <span class="inline-block px-1.5 py-0.5 bg-white rounded border text-[11px]">⬆️</span> din bara de jos a Safari.</li>
+            <li>Derulează în jos și alege <strong>„Add to Home Screen” (Adaugă pe ecranul principal)</strong> <span class="inline-block px-1.5 py-0.5 bg-white rounded border text-[11px]">➕</span>.</li>
+            <li>Apasă <strong>Add (Adaugă)</strong> în colțul din dreapta sus.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-100">
+          <div class="font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+            <span>🤖</span>
+            <span>Pe Android (Chrome):</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-xs text-gray-700">
+            <li>Apasă pe cele <strong>3 puncte (⋮)</strong> din colțul dreapta-sus al Chrome.</li>
+            <li>Alege <strong>„Add to Home screen” / „Instalează aplicația”</strong>.</li>
+            <li>Confirmă și iconița va apărea imediat pe ecran!</li>
+          </ol>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="closeInstallModal()"
+        class="mt-4 w-full py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold"
+      >
+        Am înțeles
+      </button>
+    </div>
+  </div>
+
+  <div id="share-guide-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-5 sm:p-6 border border-rose-100 fade-slide-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif-romantic text-xl font-bold text-gray-900">Cum îi trimiți aplicația pe telefon?</h3>
+        <button type="button" onclick="closeShareGuide()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-600 mb-4">
+        Ca să o poată instala direct pe ecranul telefonului (iPhone sau Android), transform-o într-un link gratuit în 3 pași simpli:
+      </p>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-100 flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center shrink-0">1</span>
+          <div>
+            <div class="font-bold text-gray-900">Salvează <code class="bg-white px-1 rounded">index.html</code></div>
+            <p class="text-gray-600 mt-0.5">Pune pozele în același folder cu <code class="bg-white px-1 rounded">index.html</code> și salvează fișierul.</p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-100 flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0">2</span>
+          <div>
+            <div class="font-bold text-gray-900">Pune folderul pe un link gratuit (2 minute)</div>
+            <p class="text-gray-600 mt-0.5">Intră pe <strong>app.netlify.com/drop</strong> și trage folderul acolo. Primești instant un link (ex: <em>cadoul-tau.netlify.app</em>).</p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-100 flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">3</span>
+          <div>
+            <div class="font-bold text-gray-900">Trimite-i linkul pe WhatsApp</div>
+            <p class="text-gray-600 mt-0.5">Când deschide linkul pe telefon și apasă <strong>„Instalează”</strong> (Add to Home Screen), aplicația se instalează cu iconița și numele ales de tine!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex gap-2">
+        <button
+          type="button"
+          onclick="closeShareGuide(); openEditor();"
+          class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
+        >
+          ✏️ Deschide Editorul
+        </button>
+        <button
+          type="button"
+          onclick="closeShareGuide()"
+          class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold"
+        >
+          Închide
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden border border-rose-100">
+      <div class="px-4 py-3.5 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-romantic text-lg sm:text-xl font-bold text-gray-900">Personalizează Aplicația</h3>
+          <p class="text-[11px] text-gray-600">Încarcă poze din telefon, alege iconița și descarcă fișierul final.</p>
+        </div>
+        <button type="button" onclick="closeEditor()" class="w-8 h-8 rounded-full bg-white text-gray-600 hover:text-rose-600 flex items-center justify-center shadow-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex border-b border-gray-200 bg-gray-50/80 px-3 pt-2 gap-1.5 overflow-x-auto text-xs font-bold">
+        <button type="button" onclick="switchEditorTab('app')" id="tab-btn-app" class="editor-tab px-3 py-2 rounded-t-xl bg-white text-rose-600 border-t border-x border-gray-200 shrink-0">
+          📲 Iconiță & Start
+        </button>
+        <button type="button" onclick="switchEditorTab('quiz')" id="tab-btn-quiz" class="editor-tab px-3 py-2 rounded-t-xl text-gray-600 hover:text-rose-600 shrink-0">
+          🧠 Quiz
+        </button>
+        <button type="button" onclick="switchEditorTab('memory')" id="tab-btn-memory" class="editor-tab px-3 py-2 rounded-t-xl text-gray-600 hover:text-rose-600 shrink-0">
+          🃏 Memory (4)
+        </button>
+        <button type="button" onclick="switchEditorTab('story')" id="tab-btn-story" class="editor-tab px-3 py-2 rounded-t-xl text-gray-600 hover:text-rose-600 shrink-0">
+          ✨ Aventură & Voucher
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1 text-sm">
+
+        <div id="editor-tab-app" class="space-y-4">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-200 space-y-3">
+            <div class="text-xs font-extrabold text-rose-900 uppercase tracking-wide">Aspectul aplicației pe ecranul telefonului</div>
+            <div class="flex items-center gap-3.5">
+              <img id="preview-app-icon" src="" class="w-16 h-16 rounded-2xl shadow-md border-2 border-white object-cover shrink-0" />
+              <div class="flex-1 space-y-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Nume aplicație (sub iconiță)</label>
+                  <input id="edit-app-name" type="text" maxlength="16" placeholder="ex: Noi Doi ♥" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-semibold" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-gray-600">Emoji iconiță</label>
+                    <input id="edit-icon-emoji" type="text" maxlength="4" class="w-14 rounded-lg border border-gray-300 px-2 py-1 text-center text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-gray-600">Culoare fundal</label>
+                    <input id="edit-icon-color" type="color" class="w-12 h-8 rounded-lg border border-gray-300 cursor-pointer" />
+                  </div>
+                  <div class="flex-1 min-w-[140px]">
+                    <label class="block text-[10px] font-bold text-gray-600">Sau poză ca iconiță</label>
+                    <input type="file" accept="image/*" onchange="handleImageUpload(event, 'appIcon')" class="block w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-rose-600 file:text-white" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Titlu ecran de start</label>
+              <input id="edit-start-title" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Subtitlu bară sus</label>
+              <input id="edit-header-badge" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Mesaj introductiv (ecran start)</label>
+            <textarea id="edit-start-subtitle" rows="2" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs"></textarea>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 flex items-center gap-3.5">
+            <img id="preview-cover-img" src="" class="w-16 h-16 rounded-xl object-cover border border-rose-200 shrink-0" />
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-gray-800 mb-1">Poză principală de copertă</label>
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'cover')" class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-600 file:text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div id="editor-tab-quiz" class="hidden space-y-4"></div>
+        <div id="editor-tab-memory" class="hidden space-y-3.5"></div>
+
+        <div id="editor-tab-story" class="hidden space-y-4">
+          <div class="text-xs font-extrabold text-pink-700 uppercase">Nivelul 3 • Mini-poveste cu alegeri</div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Titlul scenei</label>
+            <input id="edit-story-title" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Descrierea situației</label>
+            <textarea id="edit-story-prompt" rows="2" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs"></textarea>
+          </div>
+          <div class="p-3 rounded-2xl bg-pink-50/70 border border-pink-100 flex items-center gap-3">
+            <img id="preview-story-img" src="" class="w-16 h-16 rounded-xl object-cover border border-pink-200 shrink-0" />
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-gray-800 mb-1">Poză pentru Nivelul 3</label>
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'story')" class="block w-full text-xs text-gray-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-pink-600 file:text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-1.5">
+              <label class="block text-[11px] font-bold text-rose-700">Alegerea A (text buton)</label>
+              <input id="edit-story-c0" type="text" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs" />
+              <label class="block text-[11px] font-bold text-rose-700">Rezultat dacă alege A</label>
+              <textarea id="edit-story-o0" rows="2" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs"></textarea>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50/50 border border-amber-100 space-y-1.5">
+              <label class="block text-[11px] font-bold text-amber-700">Alegerea B (text buton)</label>
+              <input id="edit-story-c1" type="text" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs" />
+              <label class="block text-[11px] font-bold text-amber-700">Rezultat dacă alege B</label>
+              <textarea id="edit-story-o1" rows="2" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs"></textarea>
+            </div>
+          </div>
+
+          <hr class="border-gray-200" />
+          <div class="text-xs font-extrabold text-rose-700 uppercase">Ecranul Final & Voucherul Cadou</div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Titlu felicitare finală</label>
+            <input id="edit-final-title" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Mesaj romantic de final</label>
+            <textarea id="edit-final-message" rows="2" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Titlu Voucher Cadou</label>
+              <input id="edit-voucher-title" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Detalii Voucher</label>
+              <input id="edit-voucher-desc" type="text" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="px-4 py-3 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="resetToDefaults()"
+          class="px-2.5 py-2 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-200 transition"
+        >
+          Resetează
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportStandaloneHTML()"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95"
+          >
+            📥 Descarcă aplicația (index.html)
+          </button>
+          <button
+            type="button"
+            onclick="saveEditorChanges()"
+            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition active:scale-95"
+          >
+            ✓ Salvează
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function createIllustrationSVG(emoji, label, bg1, bg2) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="400" fill="url(#g)"/>
+          <circle cx="80" cy="80" r="55" fill="#ffffff" fill-opacity="0.22"/>
+          <circle cx="330" cy="310" r="75" fill="#ffffff" fill-opacity="0.2"/>
+          <text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" font-size="115">${emoji}</text>
+          <rect x="55" y="295" width="290" height="48" rx="24" fill="#ffffff" fill-opacity="0.88"/>
+          <text x="50%" y="325" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="19" fill="#374151">${label}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
+    }
+
+    // =========================================================================
+    // CONFIGURAȚIA CU POZELE VOASTRE DEJA PUSE
+    // =========================================================================
+    const DEFAULT_CONFIG = {
+      appName: "Noi Doi ♥",
+      iconEmoji: "💖",
+      iconBgColor: "#f43f5e",
+      customAppIcon: "poza1.jpeg",
+      headerBadge: "Ediție Specială",
+      startTitle: "Aventura Noastră",
+      startSubtitle: "Am pregătit 3 mici provocări cu amintirile noastre preferate. Trece-le pe toate ca să deblochezi surpriza de la final!",
+      coverImage: "poza1.jpeg",
+
+      quiz: [
+        {
+          question: "Care e mancarea mea preferata?",
+          options: [
+            "Cartofi cu samurai",
+            "burgeri",
+            "tiramisu"
+          ],
+          correctIndex: 2,
+          memoryText: "Îmi amintesc și acum cât de natural a decurs totul din prima clipă. Acolo a început totul!",
+          image: "poza2.jpeg"
+        },
+        {
+          question: "Care e activitatea mea preferata cu tine?",
+          options: [
+            "Sa stam in brate",
+            "Sa ne jucam",
+            "Sa ne plimbam"
+          ],
+          correctIndex: 1,
+          memoryText: "Sincer, toate trei sunt adevărate, dar serile în care povestim și râdem sunt preferatele mele.",
+          image: "poza3.jpeg"
+        },
+        {
+          question: "Cine are mereu dreptate în micile noastre dezbateri?",
+          options: [
+            "Eu (evident!)",
+            "Tu (doar uneori...)",
+            "Nimeni"
+          ],
+          correctIndex: 2,
+          memoryText: "Răspuns diplomatic aprobat! Îmbrățișarea rezolvă orice dezbatere în 3 secunde.",
+          image: "poza5.jpeg"
+        }
+      ],
+
+      memoryPairs: [
+        {
+          title: "Prima iesire",
+          caption: "Poza asta îmi aduce mereu zâmbetul pe buze. Ce moment frumos lângă mare!",
+          image: "poza9.jpeg"
+        },
+        {
+          title: "Un moment spontan",
+          caption: "Nu ne propusesem nimic special, dar a ieșit una dintre cele mai tari zile.",
+          image: "poza6.jpeg"
+        },
+        {
+          title: "Cafeluta",
+          caption: "Aici râdeam atât de tare încât abia am reușit să facem poza.",
+          image: "poza8.jpeg"
+        },
+        {
+          title: "Locul meu preferat",
+          caption: "Oriunde am merge, atâta timp cât ești lângă mine, e locul meu preferat.",
+          image: "poza10.jpeg"
+        }
+      ],
+
+      story: {
+        title: "Planul nostru secret de weekend",
+        prompt: "E sâmbătă seara, avem tot timpul din lume și vrem să facem ceva doar pentru noi doi. Ce alegi să facem?",
+        image: "poza7.jpeg",
+        choices: [
+          {
+            label: "Maraton de filme, pături și bunătăți acasă",
+            outcome: "Alegere excelentă! Pregătesc popcornul, luminile calde și stăm îmbrățișați până târziu."
+          },
+          {
+            label: "O plimbare nocturnă prin oraș și desert surpriză",
+            outcome: "Super idee! Ne luăm gecile, punem playlistul nostru."
+          }
+        ]
+      },
+
+      finalTitle: "Ai câștigat, iubitul meu!",
+      finalMessage: "Ai trecut toate nivelurile cu brio! Îți mulțumesc pentru fiecare zi în care îmi faci viața mai frumoasă și mai amuzantă. Te iubesc!",
+      voucherTitle: "Seară Romantică + Masaj la Alegere+ O zi doar cu ce vrea Stefi",
+      voucherDesc: "Valabil oricând dorești tu, fără termen de expirare. Include desertul tău preferat și zero scuze!"
+    };
+
+    const STORAGE_KEY = "love_pwa_config_v3";
+    let gameConfig = loadInitialConfig();
+    let deferredInstallPrompt = null;
+    let currentManifestBlobUrl = null;
+
+    let currentQuizIndex = 0;
+    let memoryCards = [];
+    let flippedCards = [];
+    let matchedCount = 0;
+    let memoryMoves = 0;
+    let memoryLock = false;
+
+    function loadInitialConfig() {
+      if (window.__EXPORTED_GAME_CONFIG__) {
+        return JSON.parse(JSON.stringify(window.__EXPORTED_GAME_CONFIG__));
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn("Nu s-a putut citi din localStorage:", e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    function saveConfigToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameConfig));
+      } catch (e) {
+        showToast("Pozele sunt mari pentru memoria locală, dar le poți salva sigur cu 'Descarcă aplicația (index.html)'!", "warning");
+      }
+    }
+
+    function triggerHaptic(pattern = 25) {
+      if (navigator && typeof navigator.vibrate === "function") {
+        try {
+          navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+    }
+
+    function buildAppIconPNG(size = 512) {
+      return new Promise((resolve) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        if (gameConfig.customAppIcon) {
+          const img = new Image();
+          img.onload = () => {
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          img.onerror = () => {
+            drawEmojiIcon(ctx, size);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          img.src = gameConfig.customAppIcon;
+        } else {
+          drawEmojiIcon(ctx, size);
+          resolve(canvas.toDataURL("image/png"));
+        }
+      });
+    }
+
+    function drawEmojiIcon(ctx, size) {
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, gameConfig.iconBgColor || "#f43f5e");
+      grad.addColorStop(1, "#ec4899");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fill();
+
+      ctx.font = `${Math.round(size * 0.48)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(gameConfig.iconEmoji || "💖", size / 2, size / 2 + size * 0.03);
+    }
+
+    async function updatePWAManifestAndIcons() {
+      const icon512 = await buildAppIconPNG(512);
+      const icon192 = await buildAppIconPNG(192);
+
+      document.getElementById("header-app-icon").src = icon192;
+      document.getElementById("install-modal-icon").src = icon192;
+      document.getElementById("apple-touch-icon").href = icon192;
+
+      const previewIcon = document.getElementById("preview-app-icon");
+      if (previewIcon) previewIcon.src = icon192;
+
+      const appTitle = gameConfig.appName || "Noi Doi ♥";
+      document.getElementById("page-title").textContent = appTitle;
+      document.getElementById("meta-apple-title").setAttribute("content", appTitle);
+      document.getElementById("header-app-name").textContent = appTitle;
+      document.getElementById("install-modal-appname").textContent = appTitle;
+
+      const startUrl = window.location.href.split("#")[0];
+      const manifestObj = {
+        name: appTitle,
+        short_name: appTitle.slice(0, 14),
+        description: gameConfig.startSubtitle,
+        start_url: startUrl,
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#fff8f5",
+        theme_color: "#fff1f2",
+        icons: [
+          { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      };
+
+      if (currentManifestBlobUrl) {
+        URL.revokeObjectURL(currentManifestBlobUrl);
+      }
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+      currentManifestBlobUrl = URL.createObjectURL(blob);
+      document.getElementById("pwa-manifest-link").setAttribute("href", currentManifestBlobUrl);
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("native-install-box").classList.remove("hidden");
+    });
+
+    function triggerInstallPWA() {
+      triggerHaptic(20);
+      if (deferredInstallPrompt) {
+        document.getElementById("native-install-box").classList.remove("hidden");
+      }
+      document.getElementById("install-modal").classList.remove("hidden");
+    }
+
+    async function acceptNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        showToast("Super! Aplicația se instalează pe ecranul telefonului 🎉");
+        closeInstallModal();
+      }
+      deferredInstallPrompt = null;
+    }
+
+    function closeInstallModal() {
+      document.getElementById("install-modal").classList.add("hidden");
+    }
+
+    function openShareGuide() {
+      triggerHaptic(15);
+      document.getElementById("share-guide-modal").classList.remove("hidden");
+    }
+
+    function closeShareGuide() {
+      document.getElementById("share-guide-modal").classList.add("hidden");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = type === "warning"
+        ? "bg-amber-900 text-amber-50 border-amber-700"
+        : "bg-gray-900/95 text-white border-gray-700";
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium text-center fade-slide-in ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.3s ease";
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function renderStaticContent() {
+      document.getElementById("header-badge").textContent = gameConfig.headerBadge;
+      document.getElementById("start-title").textContent = gameConfig.startTitle;
+      document.getElementById("start-subtitle").textContent = gameConfig.startSubtitle;
+      document.getElementById("start-cover-img").src = gameConfig.coverImage;
+
+      document.getElementById("story-title").textContent = gameConfig.story.title;
+      document.getElementById("story-prompt").textContent = gameConfig.story.prompt;
+      document.getElementById("story-img").src = gameConfig.story.image;
+      document.getElementById("story-choice-0").textContent = gameConfig.story.choices[0].label;
+      document.getElementById("story-choice-1").textContent = gameConfig.story.choices[1].label;
+
+      document.getElementById("final-title").textContent = gameConfig.finalTitle;
+      document.getElementById("final-message").textContent = gameConfig.finalMessage;
+      document.getElementById("voucher-title").textContent = gameConfig.voucherTitle;
+      document.getElementById("voucher-desc").textContent = gameConfig.voucherDesc;
+
+      updatePWAManifestAndIcons();
+    }
+
+    function showScreen(screenId, step = 0) {
+      const screens = ["screen-start", "screen-level1", "screen-level2", "screen-level3", "screen-final"];
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (id === screenId) {
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+
+      const progressWrapper = document.getElementById("progress-wrapper");
+      if (step >= 1 && step <= 3) {
+        progressWrapper.classList.remove("hidden");
+        const pct = Math.round((step / 3) * 100);
+        document.getElementById("progress-label").textContent = `${step} / 3`;
+        document.getElementById("progress-percent").textContent = `${pct}%`;
+        document.getElementById("progress-bar").style.width = `${pct}%`;
+      } else {
+        progressWrapper.classList.add("hidden");
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startGame() {
+      triggerHaptic(30);
+      currentQuizIndex = 0;
+      renderQuizQuestion();
+      showScreen("screen-level1", 1);
+    }
+
+    function renderQuizQuestion() {
+      const qData = gameConfig.quiz[currentQuizIndex];
+      document.getElementById("quiz-counter").textContent = `${currentQuizIndex + 1} / ${gameConfig.quiz.length}`;
+      document.getElementById("quiz-question").textContent = qData.question;
+
+      const optionsContainer = document.getElementById("quiz-options");
+      optionsContainer.innerHTML = "";
+
+      qData.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-opt-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-rose-100 active:border-rose-400 bg-white active:bg-rose-50/70 text-sm font-semibold text-gray-800 transition flex items-center justify-between gap-3 active:scale-98";
+        btn.innerHTML = `
+          <span>${optText}</span>
+          <span class="w-6 h-6 rounded-full border border-rose-200 flex items-center justify-center text-xs text-rose-400 shrink-0">${String.fromCharCode(65 + idx)}</span>
+        `;
+        btn.onclick = () => handleQuizAnswer(idx, btn);
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById("quiz-feedback").classList.add("hidden");
+      document.getElementById("quiz-next-btn").classList.add("hidden");
+    }
+
+    function handleQuizAnswer(selectedIndex, clickedBtn) {
+      const qData = gameConfig.quiz[currentQuizIndex];
+      const allBtns = document.querySelectorAll(".quiz-opt-btn");
+      allBtns.forEach(b => (b.disabled = true));
+
+      const isCorrect = selectedIndex === Number(qData.correctIndex);
+      triggerHaptic(isCorrect ? [30, 40, 50] : 40);
+
+      if (isCorrect) {
+        clickedBtn.classList.remove("border-rose-100", "bg-white");
+        clickedBtn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900");
+      } else {
+        clickedBtn.classList.remove("border-rose-100", "bg-white");
+        clickedBtn.classList.add("border-amber-400", "bg-amber-50", "text-amber-900");
+        if (allBtns[qData.correctIndex]) {
+          allBtns[qData.correctIndex].classList.add("border-emerald-400", "bg-emerald-50/70");
+        }
+      }
+
+      const badge = document.getElementById("quiz-feedback-badge");
+      if (isCorrect) {
+        badge.textContent = "💖 Răspuns exact! Amintire deblocată:";
+        badge.className = "inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 bg-emerald-100 text-emerald-800";
+      } else {
+        badge.textContent = "😄 Aproape! Uite amintirea noastră:";
+        badge.className = "inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 bg-amber-100 text-amber-800";
+      }
+
+      document.getElementById("quiz-feedback-img").src = qData.image;
+      document.getElementById("quiz-feedback-text").textContent = qData.memoryText;
+      document.getElementById("quiz-feedback").classList.remove("hidden");
+
+      const nextBtn = document.getElementById("quiz-next-btn");
+      nextBtn.querySelector("span").textContent =
+        currentQuizIndex < gameConfig.quiz.length - 1 ? "Următoarea întrebare" : "Mergi la Nivelul 2";
+      nextBtn.classList.remove("hidden");
+    }
+
+    function nextQuizQuestion() {
+      triggerHaptic(20);
+      if (currentQuizIndex < gameConfig.quiz.length - 1) {
+        currentQuizIndex++;
+        renderQuizQuestion();
+      } else {
+        initMemoryGame();
+        showScreen("screen-level2", 2);
+      }
+    }
+
+    function initMemoryGame() {
+      matchedCount = 0;
+      memoryMoves = 0;
+      flippedCards = [];
+      memoryLock = false;
+      updateMemoryStats();
+
+      document.getElementById("memory-unlocked-title").textContent = "Amintire blocată";
+      document.getElementById("memory-unlocked-text").textContent = "Găsește prima pereche de poze pentru a citi povestea ei!";
+      document.getElementById("memory-next-btn").classList.add("hidden");
+
+      const deck = [];
+      gameConfig.memoryPairs.forEach((item, pairIdx) => {
+        deck.push({ pairIdx, image: item.image, title: item.title, caption: item.caption });
+        deck.push({ pairIdx, image: item.image, title: item.title, caption: item.caption });
+      });
+
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      memoryCards = deck;
+      const grid = document.getElementById("memory-grid");
+      grid.innerHTML = "";
+
+      deck.forEach((card, index) => {
+        const cardEl = document.createElement("button");
+        cardEl.type = "button";
+        cardEl.className = "memory-card focus:outline-none active:scale-95 transition-transform";
+        cardEl.dataset.index = index;
+        cardEl.innerHTML = `
+          <div class="memory-card-inner shadow-md rounded-2xl">
+            <div class="memory-card-front bg-gradient-to-br from-rose-400 to-pink-500 flex flex-col items-center justify-center text-white border-2 border-white">
+              <span class="text-2xl sm:text-3xl">♥</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider opacity-85 mt-0.5">Noi</span>
+            </div>
+            <div class="memory-card-back bg-white border-2 border-rose-200">
+              <img src="${card.image}" alt="${card.title}" class="w-full h-full object-cover" />
+            </div>
+          </div>
+        `;
+        cardEl.onclick = () => flipMemoryCard(index, cardEl);
+        grid.appendChild(cardEl);
+      });
+    }
+
+    function updateMemoryStats() {
+      document.getElementById("memory-stats").textContent =
+        `Perechi: ${matchedCount}/${gameConfig.memoryPairs.length} • Încercări: ${memoryMoves}`;
+    }
+
+    function flipMemoryCard(index, cardEl) {
+      if (memoryLock) return;
+      if (cardEl.classList.contains("flipped") || cardEl.classList.contains("matched")) return;
+
+      triggerHaptic(18);
+      cardEl.classList.add("flipped");
+      flippedCards.push({ index, cardEl, data: memoryCards[index] });
+
+      if (flippedCards.length === 2) {
+        memoryLock = true;
+        memoryMoves++;
+        updateMemoryStats();
+
+        const [first, second] = flippedCards;
+        if (first.data.pairIdx === second.data.pairIdx) {
+          setTimeout(() => {
+            triggerHaptic([35, 50, 35]);
+            first.cardEl.classList.add("matched");
+            second.cardEl.classList.add("matched");
+            matchedCount++;
+            updateMemoryStats();
+
+            document.getElementById("memory-unlocked-title").textContent = `✨ Deblocat: ${first.data.title}`;
+            document.getElementById("memory-unlocked-text").textContent = first.data.caption;
+
+            flippedCards = [];
+            memoryLock = false;
+
+            if (matchedCount === gameConfig.memoryPairs.length) {
+              document.getElementById("memory-next-btn").classList.remove("hidden");
+              showToast("Bravo! Ai descoperit toate amintirile! 🎉");
+            }
+          }, 320);
+        } else {
+          setTimeout(() => {
+            first.cardEl.classList.remove("flipped");
+            second.cardEl.classList.remove("flipped");
+            flippedCards = [];
+            memoryLock = false;
+          }, 800);
+        }
+      }
+    }
+
+    function goToLevel3() {
+      triggerHaptic(20);
+      document.getElementById("story-outcome-box").classList.add("hidden");
+      document.getElementById("finish-game-btn").classList.add("hidden");
+      showScreen("screen-level3", 3);
+    }
+
+    function chooseStoryOption(optionIndex) {
+      triggerHaptic(30);
+      const choice = gameConfig.story.choices[optionIndex];
+      document.getElementById("story-outcome-text").textContent = choice.outcome;
+      document.getElementById("story-outcome-box").classList.remove("hidden");
+      document.getElementById("finish-game-btn").classList.remove("hidden");
+    }
+
+    function showFinalScreen() {
+      triggerHaptic([40, 60, 80]);
+      renderFinalGallery();
+      document.getElementById("voucher-claimed-badge").classList.add("hidden");
+      document.getElementById("claim-voucher-btn").classList.remove("hidden");
+      showScreen("screen-final", 4);
+      launchCelebrationConfetti();
+    }
+
+    function renderFinalGallery() {
+      const gallery = document.getElementById("final-gallery");
+      gallery.innerHTML = "";
+
+      const items = [
+        ...gameConfig.quiz.map((q, idx) => ({
+          image: q.image,
+          title: `Amintirea #${idx + 1}`,
+          text: q.memoryText
+        })),
+        ...gameConfig.memoryPairs.map(m => ({
+          image: m.image,
+          title: m.title,
+          text: m.caption
+        }))
+      ];
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "rounded-2xl overflow-hidden border border-rose-100 bg-rose-50/40 flex flex-col";
+        card.innerHTML = `
+          <img src="${item.image}" alt="${item.title}" class="w-full h-44 object-cover" />
+          <div class="p-3.5">
+            <div class="text-xs font-bold text-rose-700 mb-1">${item.title}</div>
+            <p class="text-xs text-gray-700 leading-relaxed">${item.text}</p>
+          </div>
+        `;
+        gallery.appendChild(card);
+      });
+    }
+
+    function claimVoucher() {
+      triggerHaptic([50, 50, 100]);
+      document.getElementById("claim-voucher-btn").classList.add("hidden");
+      document.getElementById("voucher-claimed-badge").classList.remove("hidden");
+      launchCelebrationConfetti();
+      showToast("Voucher revendicat cu succes! ♥");
+    }
+
+    function launchCelebrationConfetti() {
+      if (typeof confetti === "function") {
+        confetti({
+          particleCount: 85,
+          spread: 70,
+          origin: { y: 0.65 },
+          colors: ["#f43f5e", "#ec4899", "#f59e0b", "#fb7185"]
+        });
+      }
+    }
+
+    function restartGame() {
+      triggerHaptic(15);
+      showScreen("screen-start", 0);
+    }
+
+    function openEditor() {
+      triggerHaptic(15);
+      populateEditorFields();
+      switchEditorTab("app");
+      document.getElementById("editor-modal").classList.remove("hidden");
+    }
+
+    function closeEditor() {
+      document.getElementById("editor-modal").classList.add("hidden");
+    }
+
+    function switchEditorTab(tabName) {
+      const tabs = ["app", "quiz", "memory", "story"];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`editor-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove("hidden");
+          btn.className = "editor-tab px-3 py-2 rounded-t-xl bg-white text-rose-600 border-t border-x border-gray-200 shrink-0";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "editor-tab px-3 py-2 rounded-t-xl text-gray-600 hover:text-rose-600 shrink-0";
+        }
+      });
+    }
+
+    function populateEditorFields() {
+      document.getElementById("edit-app-name").value = gameConfig.appName || "Noi Doi ♥";
+      document.getElementById("edit-icon-emoji").value = gameConfig.iconEmoji || "💖";
+      document.getElementById("edit-icon-color").value = gameConfig.iconBgColor || "#f43f5e";
+      document.getElementById("edit-start-title").value = gameConfig.startTitle;
+      document.getElementById("edit-header-badge").value = gameConfig.headerBadge;
+      document.getElementById("edit-start-subtitle").value = gameConfig.startSubtitle;
+      document.getElementById("preview-cover-img").src = gameConfig.coverImage;
+      buildAppIconPNG(192).then(url => {
+        document.getElementById("preview-app-icon").src = url;
+      });
+
+      const quizContainer = document.getElementById("editor-tab-quiz");
+      quizContainer.innerHTML = "";
+      gameConfig.quiz.forEach((q, qIdx) => {
+        const block = document.createElement("div");
+        block.className = "p-3.5 rounded-2xl border border-rose-100 bg-rose-50/40 space-y-2.5";
+        block.innerHTML = `
+          <div class="font-bold text-rose-800 text-xs uppercase">Întrebarea ${qIdx + 1}</div>
+          <input id="edit-q-text-${qIdx}" type="text" value="${escapeAttr(q.question)}" class="w-full rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-medium" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${q.options.map((opt, oIdx) => `
+              <div>
+                <label class="text-[11px] text-gray-600 flex items-center gap-1 mb-0.5">
+                  <input type="radio" name="correct-q-${qIdx}" value="${oIdx}" ${Number(q.correctIndex) === oIdx ? "checked" : ""} />
+                  <span>Varianta ${oIdx + 1} (corectă)</span>
+                </label>
+                <input id="edit-q-opt-${qIdx}-${oIdx}" type="text" value="${escapeAttr(opt)}" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs" />
+              </div>
+            `).join("")}
+          </div>
+          <div class="flex items-center gap-3 pt-1">
+            <img id="preview-quiz-img-${qIdx}" src="${q.image}" class="w-14 h-14 rounded-xl object-cover border border-rose-200 shrink-0" />
+            <div class="flex-1 space-y-1.5">
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'quiz', ${qIdx})" class="block w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-rose-600 file:text-white" />
+              <input id="edit-q-mem-${qIdx}" type="text" value="${escapeAttr(q.memoryText)}" placeholder="Mesaj amintire după răspuns" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs" />
+            </div>
+          </div>
+        `;
+        quizContainer.appendChild(block);
+      });
+
+      const memContainer = document.getElementById("editor-tab-memory");
+      memContainer.innerHTML = "";
+      gameConfig.memoryPairs.forEach((m, mIdx) => {
+        const block = document.createElement("div");
+        block.className = "p-3 rounded-2xl border border-amber-100 bg-amber-50/40 flex items-center gap-3";
+        block.innerHTML = `
+          <img id="preview-mem-img-${mIdx}" src="${m.image}" class="w-16 h-16 rounded-xl object-cover border border-amber-200 shrink-0" />
+          <div class="flex-1 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-xs font-bold text-amber-800">Perechea #${mIdx + 1}</span>
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'memory', ${mIdx})" class="text-[11px] text-gray-600 file:mr-2 file:py-0.5 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-amber-600 file:text-white" />
+            </div>
+            <input id="edit-mem-title-${mIdx}" type="text" value="${escapeAttr(m.title)}" placeholder="Titlu amintire" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold" />
+            <input id="edit-mem-cap-${mIdx}" type="text" value="${escapeAttr(m.caption)}" placeholder="Textul când găsește perechea" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs" />
+          </div>
+        `;
+        memContainer.appendChild(block);
+      });
+
+      document.getElementById("edit-story-title").value = gameConfig.story.title;
+      document.getElementById("edit-story-prompt").value = gameConfig.story.prompt;
+      document.getElementById("preview-story-img").src = gameConfig.story.image;
+      document.getElementById("edit-story-c0").value = gameConfig.story.choices[0].label;
+      document.getElementById("edit-story-o0").value = gameConfig.story.choices[0].outcome;
+      document.getElementById("edit-story-c1").value = gameConfig.story.choices[1].label;
+      document.getElementById("edit-story-o1").value = gameConfig.story.choices[1].outcome;
+      document.getElementById("edit-final-title").value = gameConfig.finalTitle;
+      document.getElementById("edit-final-message").value = gameConfig.finalMessage;
+      document.getElementById("edit-voucher-title").value = gameConfig.voucherTitle;
+      document.getElementById("edit-voucher-desc").value = gameConfig.voucherDesc;
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+
+    function handleImageUpload(event, targetType, index = 0) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const MAX_SIZE = targetType === "appIcon" ? 512 : 720;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height && width > MAX_SIZE) {
+            height = Math.round((height * MAX_SIZE) / width);
+            width = MAX_SIZE;
+          } else if (height > MAX_SIZE) {
+            width = Math.round((width * MAX_SIZE) / height);
+            height = MAX_SIZE;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+          if (targetType === "appIcon") {
+            gameConfig.customAppIcon = compressedDataUrl;
+            document.getElementById("preview-app-icon").src = compressedDataUrl;
+          } else if (targetType === "cover") {
+            gameConfig.coverImage = compressedDataUrl;
+            document.getElementById("preview-cover-img").src = compressedDataUrl;
+          } else if (targetType === "quiz") {
+            gameConfig.quiz[index].image = compressedDataUrl;
+            document.getElementById(`preview-quiz-img-${index}`).src = compressedDataUrl;
+          } else if (targetType === "memory") {
+            gameConfig.memoryPairs[index].image = compressedDataUrl;
+            document.getElementById(`preview-mem-img-${index}`).src = compressedDataUrl;
+          } else if (targetType === "story") {
+            gameConfig.story.image = compressedDataUrl;
+            document.getElementById("preview-story-img").src = compressedDataUrl;
+          }
+
+          showToast("Poză încărcată! Apasă 'Salvează' sau 'Descarcă aplicația'.");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function collectEditorInputs() {
+      gameConfig.appName = document.getElementById("edit-app-name").value.trim() || DEFAULT_CONFIG.appName;
+      gameConfig.iconEmoji = document.getElementById("edit-icon-emoji").value.trim() || DEFAULT_CONFIG.iconEmoji;
+      gameConfig.iconBgColor = document.getElementById("edit-icon-color").value || DEFAULT_CONFIG.iconBgColor;
+
+      gameConfig.startTitle = document.getElementById("edit-start-title").value.trim() || DEFAULT_CONFIG.startTitle;
+      gameConfig.headerBadge = document.getElementById("edit-header-badge").value.trim() || DEFAULT_CONFIG.headerBadge;
+      gameConfig.startSubtitle = document.getElementById("edit-start-subtitle").value.trim() || DEFAULT_CONFIG.startSubtitle;
+      gameConfig.finalTitle = document.getElementById("edit-final-title").value.trim() || DEFAULT_CONFIG.finalTitle;
+      gameConfig.finalMessage = document.getElementById("edit-final-message").value.trim() || DEFAULT_CONFIG.finalMessage;
+      gameConfig.voucherTitle = document.getElementById("edit-voucher-title").value.trim() || DEFAULT_CONFIG.voucherTitle;
+      gameConfig.voucherDesc = document.getElementById("edit-voucher-desc").value.trim() || DEFAULT_CONFIG.voucherDesc;
+
+      gameConfig.quiz.forEach((q, qIdx) => {
+        q.question = document.getElementById(`edit-q-text-${qIdx}`).value.trim() || q.question;
+        q.options = [0, 1, 2].map(oIdx => document.getElementById(`edit-q-opt-${qIdx}-${oIdx}`).value.trim() || q.options[oIdx]);
+        const checkedRadio = document.querySelector(`input[name="correct-q-${qIdx}"]:checked`);
+        q.correctIndex = checkedRadio ? Number(checkedRadio.value) : 0;
+        q.memoryText = document.getElementById(`edit-q-mem-${qIdx}`).value.trim() || q.memoryText;
+      });
+
+      gameConfig.memoryPairs.forEach((m, mIdx) => {
+        m.title = document.getElementById(`edit-mem-title-${mIdx}`).value.trim() || m.title;
+        m.caption = document.getElementById(`edit-mem-cap-${mIdx}`).value.trim() || m.caption;
+      });
+
+      gameConfig.story.title = document.getElementById("edit-story-title").value.trim() || gameConfig.story.title;
+      gameConfig.story.prompt = document.getElementById("edit-story-prompt").value.trim() || gameConfig.story.prompt;
+      gameConfig.story.choices[0].label = document.getElementById("edit-story-c0").value.trim() || gameConfig.story.choices[0].label;
+      gameConfig.story.choices[0].outcome = document.getElementById("edit-story-o0").value.trim() || gameConfig.story.choices[0].outcome;
+      gameConfig.story.choices[1].label = document.getElementById("edit-story-c1").value.trim() || gameConfig.story.choices[1].label;
+      gameConfig.story.choices[1].outcome = document.getElementById("edit-story-o1").value.trim() || gameConfig.story.choices[1].outcome;
+    }
+
+    function saveEditorChanges() {
+      collectEditorInputs();
+      saveConfigToStorage();
+      renderStaticContent();
+      closeEditor();
+      restartGame();
+      showToast("Aplicația a fost actualizată! ✨");
+    }
+
+    function resetToDefaults() {
+      gameConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      localStorage.removeItem(STORAGE_KEY);
+      populateEditorFields();
+      renderStaticContent();
+      showToast("Aplicația a revenit la setările inițiale.");
+    }
+
+    function exportStandaloneHTML() {
+      collectEditorInputs();
+      saveConfigToStorage();
+      renderStaticContent();
+
+      const serializedConfig = JSON.stringify(gameConfig).replace(/<\/script>/gi, "<\\/script>");
+      let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+      fullHtml = fullHtml.replace(/<script id="exported-config-script">[\s\S]*?<\/script>/g, "");
+      const injection = `<script id="exported-config-script">window.__EXPORTED_GAME_CONFIG__ = ${serializedConfig};<\/script>\n`;
+      fullHtml = fullHtml.replace("</head>", injection + "</head>");
+
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("Fișierul 'index.html' a fost descărcat! Încarcă-l pe Netlify Drop pentru link gratuit 📲");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderStaticContent();
+    });
+  </script>
+</body>
+</html>
